@@ -65,3 +65,14 @@ $RECYCLE.BIN/
 
 # Config files with sensitive data (optional — remove if config should be tracked)
 # config.json
+obj/Debug/net9.0-windows/RtspViewer.AssemblyInfo.cs
+obj/Debug/net9.0-windows/RtspViewer.AssemblyInfoInputs.cache
+obj/Debug/net9.0-windows/RtspViewer.assets.cache
+obj/Debug/net9.0-windows/RtspViewer.csproj.AssemblyReference.cache
+obj/Debug/net9.0-windows/RtspViewer.GeneratedMSBuildEditorConfig.editorconfig
+obj/Debug/net9.0-windows/RtspViewer.GlobalUsings.g.cs
+obj/project.assets.json
+obj/project.nuget.cache
+obj/RtspViewer.csproj.nuget.dgspec.json
+obj/RtspViewer.csproj.nuget.g.props
+RtspViewer-win-x64.zip
