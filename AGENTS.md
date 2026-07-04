@@ -3,73 +3,73 @@
 ## Build & Run
 
 ```bash
-dotnet build          # Build the project
-dotnet run            # Run the application
+dotnet build          # Build the WPF app
+dotnet run            # Run the application (Windows only)
 ```
 
-**Target:** `net9.0-windows` (WPF app, requires Windows)
+**Target:** `net9.0-windows` (WPF app, requires Windows).
+
+If a build fails with a missing generated file such as `RtspViewer_Content.g.cs`, run `dotnet clean` first.
+
+**Publish:** `publish.bat` builds a self-contained `win-x64` release and packages it as `RtspViewer-win-x64.zip`.
+
+**Release workflow:** `.github/workflows/release.yml` triggers on `v*.*.*` tags, runs `dotnet publish`, zips the output as `RtspViewer-<tag>-win-x64.zip`, and creates a GitHub Release with the zip attached.
 
 **NuGet packages:**
-- `CommunityToolkit.Mvvm` — MVVM framework (ObservableProperty, RelayCommand source generators)
-- `LibVLCSharp.WPF` — Video player control for RTSP streams
-- `VideoLAN.LibVLC.Windows` — Native VLC binaries
+- `CommunityToolkit.Mvvm` 8.4.0 — MVVM source generators (`[ObservableProperty]`, `[RelayCommand]`)
+- `LibVLCSharp.WPF` 3.9.3 — WPF `VideoView` control
+- `VideoLAN.LibVLC.Windows` 3.0.21 — native VLC binaries
 
 ## Architecture
 
-**Pattern:** MVVM (Model-View-ViewModel)
+**Pattern:** MVVM.
 
 ```
-Models/          → StreamConfig, AppConfig (data classes)
-ViewModels/      → MainViewModel, StreamViewModel, SettingsViewModel
+Models/          → AppConfig, StreamConfig
+ViewModels/      → MainViewModel, SettingsViewModel, StreamViewModel
 Views/           → MainWindow, SettingsWindow, VideoView, VideoPlayerView
-Services/        → ConfigService (JSON), StreamService (LibVLC), RecordingService
+Services/        → ConfigService, StreamService
 ```
 
-**Config path:** `%AppData%/RtspViewer/config.json`
-**Recording path:** Configurable, defaults to `MyVideos/RtspRecordings`
+**App entry point:** `App.xaml` → `MainWindow.xaml`.
 
-## Dynamic Layout
+**Config path:** `%AppData%/RtspViewer/config.json`.
+`ConfigService` creates the directory and a default config with 8 disabled streams if the file is missing.
 
-Grid adapts to number of enabled streams:
-- 1 stream → 1x1
-- 2 streams → 2x1
-- 3-4 streams → 2x2
-- 5-6 streams → 3x2
-- 7-8 streams → 4x2
-
-Only streams with `IsEnabled=true` and non-empty RTSP URL are shown.
-
-## WPF-Specific Gotchas
-
-- `MainWindow_Loaded` and `SettingsButton_Click` are **async void** — always use `await`
-- LibVLC operations must run on background threads via `Task.Run()` to avoid UI freeze
-- Use `[ObservableProperty]` / `[RelayCommand]` source generators — do NOT manually implement INPC
-- `IsAlternating` is NOT valid on DataGridRow triggers — use `AlternationCount` on DataGrid
-- `CornerRadius` is NOT a property on StackPanel — wrap in Border
-- `vlc:VideoView` is a native HwndHost with white background — set `Visibility="Collapsed"` until player is assigned
-
-## Key Gotchas We Hit
-
-- `.Result` / `.Wait()` on async LibVLC operations causes deadlocks — use `await` with `TaskCreationOptions.RunContinuationsAsynchronously`
-- `MediaPlayer` is ambiguous between `System.Windows.Media` and `LibVLCSharp.Shared` — fully qualify as `LibVLCSharp.Shared.MediaPlayer`
-- Test connection button on video cells caused confusion with record button — removed; use settings screen instead
+> **Note:** `config.example.json` includes `RecordingPath` and `MaxRetentionHours`, but `AppConfig` only deserializes `Streams`. Those fields are currently unused.
 
 ## Startup Flow
 
-1. On first launch (no `config.json`), settings window opens automatically
-2. User configures streams and clicks Save
-3. After settings window closes, streams load and playback begins
-4. Subsequent launches skip settings → straight to playback
+1. `MainWindow_Loaded` checks whether `config.json` exists.
+2. If missing, it opens `SettingsWindow` modally.
+3. `MainViewModel.LoadConfiguration()` loads the config into `StreamViewModel`s.
+4. `MainWindow.PopulateVideoCells()` builds the video grid from enabled streams.
+5. `MainViewModel.InitializeStreamsAsync()` initializes LibVLC and creates/assigns players.
 
-## Key Files
+Settings changes call `Cleanup()`, reset `IsInitialized`, then rerun load → populate → initialize.
 
-| File | Purpose |
-|---|---|
-| `Services/StreamService.cs` | LibVLC lifecycle, player creation, connection events, test connection |
-| `Services/RecordingService.cs` | Per-stream recording, 24h rolling cleanup timer |
-| `Services/ConfigService.cs` | JSON config read/write, `ConfigExists()` check |
-| `ViewModels/MainViewModel.cs` | Startup flow (`InitializeStreamsAsync`), master record toggle |
-| `ViewModels/StreamViewModel.cs` | Per-stream state: recording, connection status, error message |
-| `Views/MainWindow.xaml.cs` | Dynamic grid builder (`PopulateVideoCells`) |
-| `Views/VideoView.xaml` | Stream cell: video + red cross overlay + error banner |
-| `Views/VideoPlayerView.xaml` | LibVLCSharp VideoView wrapper (collapsed until player assigned) |
+## Dynamic Layout
+
+Grid columns/rows are computed from enabled streams (`IsEnabled=true` and non-empty `RtspUrl`):
+
+- 1 stream → 1×1
+- 2 streams → 2×1
+- 3–4 streams → 2×2
+- 5–6 streams → 3×2
+- 7–8 streams → 4×2
+
+Max 8 streams total (enforced in `SettingsViewModel.AddStream`).
+
+## WPF / LibVLC Gotchas
+
+- `MainWindow_Loaded` and `SettingsButton_Click` are `async void` — always `await` the view-model calls.
+- Initialize LibVLC on a background thread (`Task.Run`) to avoid blocking the UI.
+- Use `[ObservableProperty]` / `[RelayCommand]` source generators for view-models. Do **not** manually implement `INotifyPropertyChanged` in new view-model code.
+  - Exception: `StreamConfig` implements `INotifyPropertyChanged` manually so the settings `DataGrid` two-way bindings work.
+- `MediaPlayer` is ambiguous between `System.Windows.Media` and `LibVLCSharp.Shared` — fully qualify as `LibVLCSharp.Shared.MediaPlayer`.
+- `.Result` / `.Wait()` on async LibVLC operations causes deadlocks; use `await` with `TaskCreationOptions.RunContinuationsAsynchronously` where needed.
+- `vlc:VideoView` is a native `HwndHost` with a white background. Keep `Visibility="Collapsed"` until a `MediaPlayer` is assigned.
+- `VideoPlayerView` assigns the player only after the control is loaded and defers `Play()` with `DispatcherPriority.Render` so the `HwndHost` HWND exists first.
+- `DataGrid` row alternation is controlled with `AlternationCount`, not `IsAlternating`.
+- `CornerRadius` is a `Border` property, not `StackPanel` — wrap panels in a `Border` when rounding corners.
+- Settings save relies on the code-behind `SaveButton_Click` setting `DialogResult = true`; the `SaveCommand` only writes the JSON.

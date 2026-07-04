@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Compute release artifact name
+        id: artifact
+        shell: pwsh
+        run: |
+          $zipName = "RtspViewer-${{ github.ref_name }}-win-x64.zip"
+          echo "ZIP_NAME=$zipName" >> $env:GITHUB_OUTPUT
+
+      - name: Publish self-contained win-x64 release
+        run: dotnet publish -c Release -r win-x64 --self-contained true
+
+      - name: Zip publish output
+        shell: pwsh
+        run: |
+          $publishDir = "bin\Release\net9.0-windows\win-x64\publish"
+          $zipName = "${{ steps.artifact.outputs.ZIP_NAME }}"
+          Compress-Archive -Path "$publishDir\*" -DestinationPath $zipName -Force
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.ZIP_NAME }}
+          path: ${{ steps.artifact.outputs.ZIP_NAME }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.artifact.outputs.ZIP_NAME }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
