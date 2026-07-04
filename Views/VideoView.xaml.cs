@@ -14,28 +14,25 @@ public partial class VideoView : UserControl
 
         stream.PropertyChanged += (s, e) =>
         {
-            if (e.PropertyName == nameof(StreamViewModel.IsRecording))
+            Dispatcher.Invoke(() =>
             {
-                RecordIndicator.Fill = stream.IsRecording
-                    ? Brushes.Red
-                    : Brushes.Gray;
-            }
-            else if (e.PropertyName == nameof(StreamViewModel.IsConnected))
-            {
-                ConnectionFailedOverlay.Visibility = stream.IsConnected
-                    ? Visibility.Collapsed
-                    : Visibility.Visible;
+                if (e.PropertyName == nameof(StreamViewModel.IsConnected))
+                {
+                    ConnectionFailedOverlay.Visibility = stream.IsConnected
+                        ? Visibility.Collapsed
+                        : Visibility.Visible;
 
-                StatusText.Foreground = stream.IsConnected
-                    ? Brushes.LightGreen
-                    : Brushes.Red;
+                    StatusText.Foreground = stream.IsConnected
+                        ? Brushes.LightGreen
+                        : Brushes.Red;
 
-                UpdateErrorMessage(stream);
-            }
-            else if (e.PropertyName == nameof(StreamViewModel.ErrorMessage))
-            {
-                UpdateErrorMessage(stream);
-            }
+                    UpdateErrorMessage(stream);
+                }
+                else if (e.PropertyName == nameof(StreamViewModel.ErrorMessage))
+                {
+                    UpdateErrorMessage(stream);
+                }
+            });
         };
 
         // Set initial state

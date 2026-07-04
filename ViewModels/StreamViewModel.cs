@@ -9,7 +9,6 @@ namespace RtspViewer.ViewModels;
 public partial class StreamViewModel : ObservableObject
 {
     private readonly StreamService _streamService;
-    private readonly RecordingService _recordingService;
 
     public StreamConfig Config { get; }
     public int Index { get; set; }
@@ -18,10 +17,10 @@ public partial class StreamViewModel : ObservableObject
     private MediaPlayer? _player;
 
     [ObservableProperty]
-    private string _status = "Idle";
+    private bool _isMuted = true;
 
     [ObservableProperty]
-    private bool _isRecording;
+    private string _status = "Idle";
 
     [ObservableProperty]
     private bool _isConnected = true;
@@ -32,17 +31,26 @@ public partial class StreamViewModel : ObservableObject
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
-    public StreamViewModel(StreamConfig config, StreamService streamService, RecordingService recordingService)
+    partial void OnPlayerChanged(MediaPlayer? value)
+    {
+        if (value is not null)
+        {
+            value.Mute = IsMuted;
+        }
+    }
+
+    partial void OnIsMutedChanged(bool value)
+    {
+        if (Player is not null)
+        {
+            Player.Mute = value;
+        }
+    }
+
+    public StreamViewModel(StreamConfig config, StreamService streamService)
     {
         Config = config;
         _streamService = streamService;
-        _recordingService = recordingService;
-
-        _recordingService.RecordingStateChanged += (id, recording) =>
-        {
-            if (id == Config.Id)
-                IsRecording = recording;
-        };
 
         _streamService.ConnectionStateChanged += (id, connected) =>
         {
@@ -64,15 +72,6 @@ public partial class StreamViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ToggleRecording()
-    {
-        if (IsRecording)
-            _recordingService.StopRecording(Config.Id);
-        else
-            _recordingService.StartRecording(Config);
-    }
-
-    [RelayCommand]
     private void Play()
     {
         if (Player is not null)
@@ -91,6 +90,12 @@ public partial class StreamViewModel : ObservableObject
             Player.Stop();
             Status = "Stopped";
         }
+    }
+
+    [RelayCommand]
+    private void ToggleMute()
+    {
+        IsMuted = !IsMuted;
     }
 
     [RelayCommand]

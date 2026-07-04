@@ -10,90 +10,116 @@
              Margin="2">
 
     <Grid Background="Black">
-        <!-- Video Player -->
-        <views:VideoPlayerView x:Name="VideoPlayer"
-                               StreamId="{Binding Config.Id}"
-                               VerticalAlignment="Stretch"
-                               HorizontalAlignment="Stretch"/>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-        <!-- Red Cross Overlay (shown when connection fails) -->
-        <Border x:Name="ConnectionFailedOverlay"
+        <!-- Video area -->
+        <Grid Grid.Row="0" Background="Black">
+            <!-- Video Player -->
+            <views:VideoPlayerView x:Name="VideoPlayer"
+                                   StreamId="{Binding Config.Id}"
+                                   VerticalAlignment="Stretch"
+                                   HorizontalAlignment="Stretch"/>
+
+            <!-- Red Cross Overlay (shown when connection fails) -->
+            <Border x:Name="ConnectionFailedOverlay"
+                    Background="#80000000"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Width="80" Height="80"
+                    Visibility="Collapsed">
+                <Grid>
+                    <!-- Red circle background -->
+                    <Ellipse Width="60" Height="60"
+                             Fill="#AAFF0000"/>
+                    <!-- Red cross -->
+                    <Canvas Width="30" Height="30">
+                        <!-- Horizontal bar -->
+                        <Rectangle Canvas.Left="3" Canvas.Top="12"
+                                   Width="24" Height="6"
+                                   Fill="White"/>
+                        <!-- Vertical bar -->
+                        <Rectangle Canvas.Left="12" Canvas.Top="3"
+                                   Width="6" Height="24"
+                                   Fill="White"/>
+                    </Canvas>
+                </Grid>
+            </Border>
+
+            <!-- Stream Name Overlay (top-left) -->
+            <Border Background="#80000000"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Padding="8,4"
+                    Margin="0">
+                <TextBlock Text="{Binding Config.Name}"
+                           Foreground="White"
+                           FontSize="12"
+                           FontWeight="Bold"/>
+            </Border>
+
+            <!-- Status Badge (top-right) -->
+            <Border Background="#80000000"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Padding="6,2"
+                    Margin="0">
+                <TextBlock x:Name="StatusText"
+                           Text="{Binding Status}"
+                           Foreground="LightGreen"
+                           FontSize="10"/>
+            </Border>
+
+            <!-- Error Message (bottom center, shown when connection fails) -->
+            <Border x:Name="ErrorMessageBorder"
+                    Background="#CCFF0000"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Bottom"
+                    Padding="8,4"
+                    Margin="0"
+                    Visibility="Collapsed">
+                <TextBlock x:Name="ErrorMessageText"
+                           Text="Connection failed"
+                           Foreground="White"
+                           FontSize="11"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"/>
+            </Border>
+        </Grid>
+
+        <!-- Control bar -->
+        <Border Grid.Row="1"
                 Background="#80000000"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Width="80" Height="80"
-                Visibility="Collapsed">
-            <Grid>
-                <!-- Red circle background -->
-                <Ellipse Width="60" Height="60"
-                         Fill="#AAFF0000"/>
-                <!-- Red cross -->
-                <Canvas Width="30" Height="30">
-                    <!-- Horizontal bar -->
-                    <Rectangle Canvas.Left="3" Canvas.Top="12"
-                               Width="24" Height="6"
-                               Fill="White"/>
-                    <!-- Vertical bar -->
-                    <Rectangle Canvas.Left="12" Canvas.Top="3"
-                               Width="6" Height="24"
-                               Fill="White"/>
-                </Canvas>
-            </Grid>
-        </Border>
+                Padding="4,0">
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right">
 
-        <!-- Stream Name Overlay (top-left) -->
-        <Border Background="#80000000"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Top"
-                Padding="8,4"
-                Margin="0">
-            <TextBlock Text="{Binding Config.Name}"
-                       Foreground="White"
-                       FontSize="12"
-                       FontWeight="Bold"/>
+                <!-- Mute Button -->
+                <Button Command="{Binding ToggleMuteCommand}"
+                        Width="28" Height="28"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        ToolTip="Mute/Unmute">
+                    <TextBlock FontSize="16"
+                               Foreground="White"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="&#x1F50A;"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                        <Setter Property="Text" Value="&#x1F507;"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Button>
+            </StackPanel>
         </Border>
-
-        <!-- Status Badge (top-right) -->
-        <Border Background="#80000000"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Top"
-                Padding="6,2"
-                Margin="0">
-            <TextBlock x:Name="StatusText"
-                       Text="{Binding Status}"
-                       Foreground="LightGreen"
-                       FontSize="10"/>
-        </Border>
-
-        <!-- Error Message (bottom center, shown when connection fails) -->
-        <Border x:Name="ErrorMessageBorder"
-                Background="#CCFF0000"
-                HorizontalAlignment="Stretch"
-                VerticalAlignment="Bottom"
-                Padding="8,4"
-                Margin="0"
-                Visibility="Collapsed">
-            <TextBlock x:Name="ErrorMessageText"
-                       Text="Connection failed"
-                       Foreground="White"
-                       FontSize="11"
-                       FontWeight="SemiBold"
-                       TextWrapping="Wrap"
-                       TextAlignment="Center"/>
-        </Border>
-
-        <!-- Per-cell Record Button (bottom-right) -->
-        <Button Command="{Binding ToggleRecordingCommand}"
-                HorizontalAlignment="Right"
-                VerticalAlignment="Bottom"
-                Width="28" Height="28"
-                Margin="0,0,4,4"
-                Background="Transparent"
-                BorderBrush="Transparent"
-                ToolTip="Record This Stream">
-            <Ellipse x:Name="RecordIndicator"
-                     Width="14" Height="14"
-                     Fill="Gray"/>
-        </Button>
     </Grid>
 </UserControl>

@@ -13,12 +13,6 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     private ObservableCollection<StreamConfig> _streams = new();
 
-    public string RecordingPath
-    {
-        get => _config.RecordingPath;
-        set { _config.RecordingPath = value; OnPropertyChanged(); }
-    }
-
     [RelayCommand]
     private void Load()
     {

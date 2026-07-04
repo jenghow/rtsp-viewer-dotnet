@@ -7,6 +7,7 @@
         xmlns:views="clr-namespace:RtspViewer.Views"
         mc:Ignorable="d"
         Title="RTSP Viewer"
+        Icon="/cctv.ico"
         WindowState="Maximized"
         WindowStartupLocation="CenterScreen"
         Background="Black"
@@ -30,22 +31,6 @@
         <StackPanel Orientation="Horizontal"
                     Margin="0">
 
-            <!-- Master Record Button -->
-            <Button x:Name="MasterRecordButton"
-                    Command="{Binding ToggleMasterRecordingCommand}"
-                    Width="36" Height="36"
-                    Margin="2"
-                    Background="Transparent"
-                    BorderBrush="Transparent"
-                    ToolTip="Record All Streams">
-                <TextBlock x:Name="MasterRecordText"
-                           Text="&#x23FA;"
-                           FontSize="18"
-                           Foreground="Gray"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"/>
-            </Button>
-
             <!-- Settings Button -->
             <Button x:Name="SettingsButton"
                     Click="SettingsButton_Click"
@@ -54,11 +39,11 @@
                     Background="Transparent"
                     BorderBrush="Transparent"
                     ToolTip="Settings">
-                <TextBlock Text="&#x2699;"
-                           FontSize="18"
-                           Foreground="White"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center"/>
+                <Image Source="/settings.ico"
+                       Width="20"
+                       Height="20"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"/>
             </Button>
 
             <!-- Clock -->

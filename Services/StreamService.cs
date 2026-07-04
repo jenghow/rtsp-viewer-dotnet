@@ -82,15 +82,6 @@ public class StreamService : IDisposable
         return _players.TryGetValue(streamId, out var player) ? player : null;
     }
 
-    public LibVLC? GetLibVLC() => _libVLC;
-
-    public string? GetStreamMRL(string streamId)
-    {
-        if (_players.TryGetValue(streamId, out var player) && player.Media is not null)
-            return player.Media.Mrl;
-        return null;
-    }
-
     public async Task<bool> TestConnectionAsync(string rtspUrl, CancellationToken cancellationToken = default)
     {
         if (_libVLC is null || string.IsNullOrWhiteSpace(rtspUrl))

@@ -50,7 +50,7 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        ViewModel.CleanupCommand.Execute(null);
+        ViewModel.Cleanup();
     }
 
     private void PopulateVideoCells()
@@ -134,7 +134,7 @@ public partial class MainWindow : Window
         settingsWindow.ShowDialog();
 
         // Reload configuration after settings change
-        ViewModel.CleanupCommand.Execute(null);
+        ViewModel.Cleanup();
         ViewModel.IsInitialized = false;
         ViewModel.LoadConfiguration();
         PopulateVideoCells();
