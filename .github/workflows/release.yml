@@ -8,6 +8,8 @@ on:
 jobs:
   build-and-release:
     runs-on: windows-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -42,7 +44,7 @@ jobs:
           path: ${{ steps.artifact.outputs.ZIP_NAME }}
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3.0.1
         with:
           files: ${{ steps.artifact.outputs.ZIP_NAME }}
           generate_release_notes: true
